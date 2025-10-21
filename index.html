@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS2 Picks & Bans</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #0f1116;
+      color: #fff;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    h1, h2 {
+      color: #ffcc00;
+    }
+    button {
+      background-color: #ffcc00;
+      border: none;
+      color: #000;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      margin: 10px;
+    }
+    button:hover {
+      background-color: #ffdb4d;
+    }
+    button:disabled {
+      background-color: #888;
+      cursor: not-allowed;
+    }
+    .hidden { display: none; }
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      justify-items: center;
+      margin-top: 20px;
+    }
+    .map-card {
+      position: relative;
+      border: 2px solid #333;
+      border-radius: 10px;
+      overflow: hidden;
+      width: 250px;
+      height: 200px;
+      cursor: pointer;
+      background-color: #1c1e24;
+      transition: transform 0.2s;
+    }
+    .map-card:hover:not(.banned):not(.picked) {
+      transform: scale(1.05);
+    }
+    .map-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .map-name {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background-color: rgba(0,0,0,0.7);
+      padding: 8px;
+      font-weight: bold;
+      font-size: 1.1em;
+    }
+    .map-status {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(0,0,0,0.6);
+      font-size: 3em;
+      font-weight: bold;
+      color: white;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .map-card.banned .map-status {
+      background-color: rgba(255,0,0,0.6);
+      opacity: 1;
+      content: "X";
+    }
+    .map-card.picked .map-status {
+      background-color: rgba(0,255,0,0.4);
+      opacity: 1;
+    }
+    .summary {
+      margin-top: 20px;
+      text-align: left;
+      background-color: #1a1c22;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    .map-summary {
+      border: 2px solid #333;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 10px 0;
+      background-color: #1f222a;
+    }
+    .map-summary.pick {
+      border-color: #00ff88;
+    }
+    .map-summary.ban {
+      border-color: #ff4444;
+    }
+    .map-summary.decider {
+      border-color: #ff9900;
+      background-color: #2a2420;
+    }
+    .map-summary strong {
+      color: #ffcc00;
+    }
+    .side-info {
+      margin-top: 5px;
+      font-size: 0.9em;
+      color: #ccc;
+    }
+    input, select {
+      padding: 8px;
+      border-radius: 5px;
+      margin: 5px;
+    }
+    .side-selection {
+      margin-top: 20px;
+      background-color: #1a1c22;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    .side-btn {
+      background-color: #2563eb;
+      padding: 15px 30px;
+      font-size: 1.1em;
+      margin: 10px;
+    }
+    .side-btn:hover {
+      background-color: #1d4ed8;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="telaInicial">
+      <h1>CS2 Picks & Bans</h1>
+      <h2>Configuração Inicial</h2>
+      <input id="nomeCampeonato" type="text" placeholder="Nome do Campeonato" style="width:60%;" />
+      <div>
+        <h3>Formato</h3>
+        <select id="formato">
+          <option value="bo1">Melhor de 1</option>
+          <option value="bo3">Melhor de 3</option>
+          <option value="bo5">Melhor de 5</option>
+        </select>
+      </div>
+      <button id="continuar1">Continuar</button>
+    </div>
+
+    <div id="telaTimes" class="hidden">
+      <h2>Times</h2>
+      <input id="timeA" type="text" placeholder="Nome do Time A" style="width:40%;" />
+      <input id="timeB" type="text" placeholder="Nome do Time B" style="width:40%;" />
+      <button id="continuar2">Iniciar Picks e Bans</button>
+    </div>
+
+    <div id="telaVeto" class="hidden">
+      <h2 id="tituloVeto"></h2>
+      <h3 id="acaoAtual"></h3>
+      <div class="map-grid" id="mapGrid"></div>
+      <button id="gerarResumo" class="hidden">Gerar Resumo</button>
+    </div>
+
+    <div id="telaEscolherLado" class="hidden">
+      <h2 id="tituloEscolherLado"></h2>
+      <div class="side-selection">
+        <h3>Escolha seu lado para este mapa:</h3>
+        <button class="side-btn" id="btnCT">Começar como CT</button>
+        <button class="side-btn" id="btnTR">Começar como TR</button>
+      </div>
+    </div>
+
+    <div id="telaResumo" class="hidden">
+      <h2>Resumo do Veto</h2>
+      <div id="resumo"></div>
+      <button id="novoVeto">Novo Veto</button>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const mapas = ["Train","Nuke","Overpass","Inferno","Mirage","Dust2","Ancient"];
+      
+      const mapasImagens = {
+        "Train": "https://i.ytimg.com/vi/nJ8mnRCrJfg/maxresdefault.jpg",
+        "Nuke": "https://cslabez.com/wp-content/uploads/2024/03/All-CS2-Nuke-map-callouts.jpg",
+        "Overpass": "https://cslabez.com/wp-content/uploads/2025/04/CS2-Map-Callouts-Overpass.jpg",
+        "Inferno": "https://cslabez.com/wp-content/uploads/2025/04/CS2-Map-Callouts-Inferno.jpg",
+        "Mirage": "https://cslabez.com/wp-content/uploads/2025/04/CS2-Map-Callouts-Mirage.jpg",
+        "Dust2": "https://cslabez.com/wp-content/uploads/2024/03/All-CS2-Dust-2-map-callouts.jpg",
+        "Ancient": "https://csspot.org/uploads/ancient1_0da3689441.jpg"
+      };
+
+      const formatoSelect = document.getElementById('formato');
+      const continuar1 = document.getElementById('continuar1');
+      const continuar2 = document.getElementById('continuar2');
+      const gerarResumo = document.getElementById('gerarResumo');
+      const novoVeto = document.getElementById('novoVeto');
+      const mapGrid = document.getElementById('mapGrid');
+      const btnCT = document.getElementById('btnCT');
+      const btnTR = document.getElementById('btnTR');
+
+      let formato = 'bo1';
+      let timeA = '';
+      let timeB = '';
+      let ordem = [];
+      let etapaAtual = 0;
+      let resultados = [];
+      let mapaDecider = '';
+      let timeComVantagemBo5 = '';
+      let mapaAtualPick = '';
+      let timeQuePickou = '';
+
+      continuar1.addEventListener('click', () => {
+        formato = formatoSelect.value;
+        document.getElementById('telaInicial').classList.add('hidden');
+        document.getElementById('telaTimes').classList.remove('hidden');
+      });
+
+      continuar2.addEventListener('click', () => {
+        timeA = document.getElementById('timeA').value || 'Time A';
+        timeB = document.getElementById('timeB').value || 'Time B';
+        definirOrdem();
+        iniciarVeto();
+        document.getElementById('telaTimes').classList.add('hidden');
+        document.getElementById('telaVeto').classList.remove('hidden');
+      });
+
+      novoVeto.addEventListener('click', () => {
+        location.reload();
+      });
+
+      function definirOrdem() {
+        if(formato === 'bo1') {
+          ordem = [timeA,'ban',timeB,'ban',timeA,'ban',timeB,'ban',timeA,'ban',timeB,'ban'];
+        } else if(formato === 'bo3') {
+          ordem = [timeA,'ban',timeB,'ban',timeA,'pick',timeB,'pick',timeA,'ban',timeB,'ban'];
+        } else {
+          ordem = [timeA,'ban',timeB,'ban',timeA,'pick',timeB,'pick',timeA,'pick',timeB,'pick'];
+          timeComVantagemBo5 = Math.random() < 0.5 ? timeA : timeB;
+        }
+      }
+
+      function iniciarVeto() {
+        document.getElementById('tituloVeto').innerText = `${formato.toUpperCase()} - ${timeA} vs ${timeB}`;
+        atualizarAcao();
+        renderMapas();
+      }
+
+      function renderMapas() {
+        mapGrid.innerHTML = '';
+        mapas.forEach(mapa => {
+          const div = document.createElement('div');
+          div.className = 'map-card';
+          
+          div.innerHTML = `
+            <img src="${mapasImagens[mapa]}" alt="${mapa}" loading="lazy">
+            <div class="map-name">${mapa}</div>
+            <div class='map-status'></div>
+          `;
+          
+          div.addEventListener('click', () => selecionarMapa(div, mapa));
+          mapGrid.appendChild(div);
+        });
+      }
+
+      function atualizarAcao() {
+        if(etapaAtual >= ordem.length) {
+          gerarResumo.classList.remove('hidden');
+          document.getElementById('acaoAtual').innerText = 'Veto finalizado!';
+          return;
+        }
+        const time = ordem[etapaAtual];
+        const acao = ordem[etapaAtual + 1];
+        document.getElementById('acaoAtual').innerText = `${time} deve ${acao.toUpperCase()} um mapa.`;
+      }
+
+      function selecionarMapa(div, mapa) {
+        if(etapaAtual >= ordem.length) return;
+        const time = ordem[etapaAtual];
+        const acao = ordem[etapaAtual + 1];
+
+        if(div.classList.contains('banned') || div.classList.contains('picked')) return;
+
+        if(acao === 'ban') {
+          div.classList.add('banned');
+          div.querySelector('.map-status').innerText = '✕';
+          resultados.push({mapa, time, acao, sideCT: null, sideTR: null});
+          etapaAtual += 2;
+          atualizarAcao();
+        } else if(acao === 'pick') {
+          div.classList.add('picked');
+          div.querySelector('.map-status').innerText = '✓';
+          mapaAtualPick = mapa;
+          timeQuePickou = time;
+          
+          document.getElementById('telaVeto').classList.add('hidden');
+          mostrarEscolherLado(time, mapa);
+        }
+      }
+
+      function mostrarEscolherLado(time, mapa) {
+        const outroTime = time === timeA ? timeB : timeA;
+        document.getElementById('tituloEscolherLado').innerText = `${outroTime} escolha o lado - Mapa: ${mapa}`;
+        
+        btnCT.onclick = () => finalizarEscolhaLado(outroTime, 'CT');
+        btnTR.onclick = () => finalizarEscolhaLado(outroTime, 'TR');
+        
+        document.getElementById('telaEscolherLado').classList.remove('hidden');
+      }
+
+      function finalizarEscolhaLado(timeQueEscolheuLado, lado) {
+        const outroTime = timeQueEscolheuLado === timeA ? timeB : timeA;
+        const sideCT = lado === 'CT' ? timeQueEscolheuLado : outroTime;
+        const sideTR = lado === 'TR' ? timeQueEscolheuLado : outroTime;
+        
+        resultados.push({
+          mapa: mapaAtualPick,
+          time: timeQuePickou,
+          acao: 'pick',
+          sideCT: sideCT,
+          sideTR: sideTR
+        });
+
+        document.getElementById('telaEscolherLado').classList.add('hidden');
+        document.getElementById('telaVeto').classList.remove('hidden');
+        
+        etapaAtual += 2;
+        atualizarAcao();
+        atualizarMapasComHistorico();
+      }
+
+      function atualizarMapasComHistorico() {
+        const mapasSelecionados = resultados.map(r => r.mapa);
+        const mapasBanidos = resultados.filter(r => r.acao === 'ban').map(r => r.mapa);
+        const mapasPicados = resultados.filter(r => r.acao === 'pick').map(r => r.mapa);
+
+        document.querySelectorAll('.map-card').forEach(div => {
+          const mapName = div.querySelector('.map-name').innerText;
+          
+          if(mapasBanidos.includes(mapName)) {
+            div.classList.add('banned');
+            if(!div.querySelector('.map-status').innerText) {
+              div.querySelector('.map-status').innerText = '✕';
+            }
+          }
+          
+          if(mapasPicados.includes(mapName)) {
+            div.classList.add('picked');
+            if(!div.querySelector('.map-status').innerText) {
+              div.querySelector('.map-status').innerText = '✓';
+            }
+          }
+        });
+      }
+
+      function encontrarMapaRestante() {
+        const mapasSelecionados = resultados.map(r => r.mapa);
+        return mapas.find(m => !mapasSelecionados.includes(m));
+      }
+
+      gerarResumo.addEventListener('click', () => {
+        document.getElementById('telaVeto').classList.add('hidden');
+        document.getElementById('telaResumo').classList.remove('hidden');
+        const resumoDiv = document.getElementById('resumo');
+        resumoDiv.innerHTML = '';
+
+        mapaDecider = encontrarMapaRestante();
+
+        resultados.forEach(r => {
+          const bloco = document.createElement('div');
+          bloco.className = `map-summary ${r.acao}`;
+
+          if(r.acao === 'ban') {
+            bloco.innerHTML = `<strong>${r.mapa}</strong><br>${r.time} <span style='color:#ff4444;'>baniu</span> este mapa.`;
+          } else if(r.acao === 'pick') {
+            bloco.innerHTML = `
+              <strong>${r.mapa}</strong><br>
+              ${r.time} <span style='color:#00ff88;'>pickou</span> este mapa.<br>
+              <div class='side-info'>Começa CT: <strong>${r.sideCT}</strong><br>Começa TR: <strong>${r.sideTR}</strong></div>
+            `;
+          }
+
+          resumoDiv.appendChild(bloco);
+        });
+
+        const blocoDecider = document.createElement('div');
+        blocoDecider.className = 'map-summary decider';
+
+        if(formato === 'bo1') {
+          blocoDecider.innerHTML = `
+            <strong style='color:#ff9900;'>${mapaDecider}</strong><br>
+            Este será o <span style='color:#ff9900;'>MAPA DA PARTIDA</span>.<br>
+            <div class='side-info'>Os lados (CT/TR) serão decididos em um <strong>round faca</strong> no início da partida.</div>
+          `;
+        } else if(formato === 'bo3') {
+          blocoDecider.innerHTML = `
+            <strong style='color:#ff9900;'>${mapaDecider}</strong><br>
+            Este será o <span style='color:#ff9900;'>MAPA DECIDER</span> caso necessário no BO3.<br>
+            <div class='side-info'>Será utilizado apenas se a série chegar ao terceiro mapa.</div>
+          `;
+        } else if(formato === 'bo5') {
+          blocoDecider.innerHTML = `
+            <strong style='color:#ff9900;'>${mapaDecider}</strong><br>
+            Este será o <span style='color:#ff9900;'>5º MAPA</span> da série BO5.<br>
+            <div class='side-info'><strong>${timeComVantagemBo5}</strong> tem a vantagem de poder escolher os lados (CT/TR) neste mapa.</div>
+          `;
+        }
+
+        resumoDiv.appendChild(blocoDecider);
+      });
+    });
+  </script>
+</body>
+</html>
