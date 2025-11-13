@@ -433,6 +433,64 @@
         }
 
         resumoDiv.appendChild(blocoDecider);
+
+
+        /* 
+        =============================================================
+        🚀 ADIÇÃO DA NOVA FUNÇÃO – ORDEM COMPLETA (IGUAL À IMAGEM)
+        =============================================================
+        */
+
+        const ordemFinal = document.createElement('div');
+        ordemFinal.className = 'map-summary';
+        ordemFinal.style.borderColor = '#00aaff';
+        ordemFinal.style.background = '#1e2630';
+
+        let texto = "";
+        resultados.forEach((r, index) => {
+          if (r.acao === 'ban') {
+            texto += `${index + 1}. ${r.time} removed ${r.mapa}\n`;
+          } else {
+            texto += `${index + 1}. ${r.time} picked ${r.mapa}\n`;
+          }
+        });
+
+        texto += `${resultados.length + 1}. ${mapaDecider} was left over`;
+
+        ordemFinal.innerHTML = `
+          <strong style="color:#00aaff;">Ordem Completa</strong><br><br>
+          <textarea id="textoOrdem" style="
+              width: 100%;
+              height: 180px;
+              background: #0f1116;
+              color: white;
+              border: 1px solid #444;
+              padding: 10px;
+              border-radius: 6px;
+              resize: none;
+          ">${texto}</textarea>
+
+          <button id="copiarOrdem" style="
+            background:#00aaff;
+            color:#000;
+            padding:10px;
+            margin-top:10px;
+            width:100%;
+            border-radius:6px;
+            font-weight:bold;
+          ">Copiar</button>
+        `;
+
+        resumoDiv.appendChild(ordemFinal);
+
+        document.getElementById('copiarOrdem').onclick = () => {
+          const campo = document.getElementById('textoOrdem');
+          campo.select();
+          document.execCommand("copy");
+          alert("Ordem copiada!");
+        };
+
+
       });
     });
   </script>
